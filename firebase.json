@@ -123,6 +123,14 @@
       {
         "source": "/book/thank-you/",
         "destination": "/book/thank-you/index.html"
+      },
+      {
+        "source": "/privacy/railbook-privacy",
+        "destination": "/privacy/railbook.html"
+      },
+      {
+        "source": "/privacy/railbook-privacy.html",
+        "destination": "/privacy/railbook.html"
       }
     ],
     "headers": [
