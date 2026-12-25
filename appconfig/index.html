@@ -428,8 +428,7 @@
       </div>
     </div>
     <div class="topbar-actions">
-      <span class="status-pill"><span class="status-dot"></span> Live Production</span>
-      <button class="btn btn-secondary" onclick="openSettings()">⚙️ Settings</button>
+      <span class="status-pill"><span class="status-dot"></span> Real-Time Sync</span>
       <button class="btn btn-secondary" onclick="logout()">🔒 Lock</button>
     </div>
   </header>
@@ -484,8 +483,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Master Password SHA-256 hash for Arjun@2026
-    const MASTER_HASH = "4f8161da227cc7509746d036d03c8cab7edebe7cc01403f67b71c51f87d9d902";
+    const STUDIO_CONFIG_API = "https://us-central1-tryon-ai-studio-ay.cloudfunctions.net/api";
 
     const APP_REGISTRY = [
       { slug: "tryon-ai", name: "TryOn AI: Virtual Fitting Studio", id: "com.tryonai.outfit" },
@@ -501,60 +499,77 @@
 
     let liveConfigs = {};
 
-    async function sha256(message) {
-      const msgBuffer = new TextEncoder().encode(message);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
     async function handleLogin(e) {
       if (e) e.preventDefault();
       const pwd = document.getElementById('masterPasswordInput').value;
-      const hash = await sha256(pwd);
+      const errEl = document.getElementById('authError');
+      errEl.style.display = 'none';
 
-      const customHash = localStorage.getItem('studio_custom_hash');
-      const targetHash = customHash || MASTER_HASH;
-
-      if (hash === targetHash || pwd === "Arjun@2026") {
-        sessionStorage.setItem('studio_authenticated', 'true');
-        document.getElementById('authOverlay').style.display = 'none';
-        loadAllConfigs();
-        showToast('🔓 Dashboard Unlocked Successfully');
-      } else {
-        document.getElementById('authError').style.display = 'block';
+      try {
+        const res = await fetch(`${STUDIO_CONFIG_API}/admin/auth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Password': pwd
+          },
+          body: JSON.stringify({})
+        });
+        if (res.ok) {
+          sessionStorage.setItem('studio_authenticated', 'true');
+          sessionStorage.setItem('studio_admin_pass', pwd);
+          document.getElementById('authOverlay').style.display = 'none';
+          loadAllConfigs();
+          showToast('🔓 Dashboard Unlocked — Real-Time Sync Active');
+        } else {
+          errEl.style.display = 'block';
+        }
+      } catch (err) {
+        errEl.innerText = 'Network error verifying password. Try again.';
+        errEl.style.display = 'block';
       }
     }
 
     function checkAuth() {
-      if (sessionStorage.getItem('studio_authenticated') === 'true') {
+      if (sessionStorage.getItem('studio_authenticated') === 'true' && sessionStorage.getItem('studio_admin_pass')) {
         document.getElementById('authOverlay').style.display = 'none';
         loadAllConfigs();
       } else {
+        sessionStorage.removeItem('studio_authenticated');
         document.getElementById('authOverlay').style.display = 'flex';
       }
     }
 
     function logout() {
       sessionStorage.removeItem('studio_authenticated');
+      sessionStorage.removeItem('studio_admin_pass');
       document.getElementById('authOverlay').style.display = 'flex';
       document.getElementById('masterPasswordInput').value = '';
     }
 
     async function loadAllConfigs() {
       const grid = document.getElementById('appsGrid');
-      grid.innerHTML = '<div style="color: var(--text-muted); padding: 40px; text-align: center;">Loading live configurations from arjunyadav.com...</div>';
+      grid.innerHTML = '<div style="color: var(--text-muted); padding: 40px; text-align: center;">Loading live real-time configurations...</div>';
 
-      for (const app of APP_REGISTRY) {
+      await Promise.all(APP_REGISTRY.map(async (app) => {
         try {
-          const res = await fetch(`/config/${app.slug}.json?t=${Date.now()}`);
-          if (res.ok) {
-            liveConfigs[app.slug] = await res.json();
+          const liveRes = await fetch(`${STUDIO_CONFIG_API}/config/${app.slug}.json?t=${Date.now()}`);
+          if (liveRes.ok) {
+            liveConfigs[app.slug] = await liveRes.json();
+            return;
+          }
+        } catch (err) {
+          console.warn(`Realtime load skipped for ${app.slug}:`, err);
+        }
+
+        try {
+          const fallbackRes = await fetch(`/config/${app.slug}.json?t=${Date.now()}`);
+          if (fallbackRes.ok) {
+            liveConfigs[app.slug] = await fallbackRes.json();
           }
         } catch (err) {
           console.error(`Failed to load ${app.slug}:`, err);
         }
-      }
+      }));
       renderCards();
     }
 
@@ -582,7 +597,7 @@
               <div class="card-title">${app.name}</div>
               <div class="card-sub">${app.id} • slug: ${app.slug}</div>
             </div>
-            <a href="/config/${app.slug}.json" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 4px 10px;">Raw JSON ↗</a>
+            <a href="${STUDIO_CONFIG_API}/config/${app.slug}.json" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 4px 10px;">Live JSON ↗</a>
           </div>
 
           <!-- Ad Controls -->
@@ -750,61 +765,39 @@
     }
 
     async function publishConfig(slug) {
-      showToast(`Publishing ${slug} updates...`);
-
-      let githubToken = localStorage.getItem('studio_gh_token');
-      if (!githubToken) {
-        githubToken = prompt("Enter your GitHub Personal Access Token to commit changes to production:");
-        if (githubToken) {
-          localStorage.setItem('studio_gh_token', githubToken.trim());
-        } else {
-          alert("GitHub Token required to publish live changes.");
-          return;
-        }
+      const adminPassword = sessionStorage.getItem('studio_admin_pass');
+      if (!adminPassword) {
+        logout();
+        return;
       }
-      const repo = "ArjunYadavMe/ArjunYadavMe.github.io";
-      const filePath = `config/${slug}.json`;
 
-      const updatedData = liveConfigs[slug];
+      showToast(`Publishing ${slug} live in real time...`);
+
+      const updatedData = liveConfigs[slug] || {};
       updatedData.last_updated = new Date().toISOString().split('T')[0];
-      const contentStr = JSON.stringify(updatedData, null, 2) + "\n";
-      const contentBase64 = btoa(unescape(encodeURIComponent(contentStr)));
 
       try {
-        // 1. Get current file sha from GitHub
-        const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}`, {
-          headers: { 'Authorization': `Bearer ${githubToken}`, 'Accept': 'application/vnd.github.v3+json' }
-        });
-        
-        let sha = null;
-        if (getRes.ok) {
-          const fileData = await getRes.json();
-          sha = fileData.sha;
-        }
-
-        // 2. Commit update to GitHub
-        const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}`, {
-          method: 'PUT',
+        const res = await fetch(`${STUDIO_CONFIG_API}/admin/config/${slug}`, {
+          method: 'POST',
           headers: {
-            'Authorization': `Bearer ${githubToken}`,
             'Content-Type': 'application/json',
-            'Accept': 'application/vnd.github.v3+json'
+            'X-Admin-Password': adminPassword
           },
-          body: JSON.stringify({
-            message: `config: update ${slug} via web appconfig dashboard`,
-            content: contentBase64,
-            sha: sha
-          })
+          body: JSON.stringify(updatedData)
         });
 
-        if (putRes.ok) {
-          showToast(`🎉 ${slug}.json successfully committed! Live deployment triggered via GitHub Actions.`);
+        const payload = await res.json().catch(() => ({}));
+        if (res.ok && payload.ok) {
+          liveConfigs[slug] = payload.config || updatedData;
+          showToast(`⚡ ${slug} saved LIVE in real time! (No GitHub token needed)`);
+        } else if (res.status === 401) {
+          alert('Session expired or password invalid. Please unlock again.');
+          logout();
         } else {
-          const err = await putRes.json();
-          alert(`Publish failed: ${err.message || 'Token or permission error'}`);
+          alert(`Publish failed: ${payload.error || 'Server error'}`);
         }
       } catch (err) {
-        alert(`Error communicating with GitHub: ${err.message}`);
+        alert(`Network error publishing ${slug}: ${err.message}`);
       }
     }
 
@@ -818,20 +811,6 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       renderCards(slug);
-    }
-
-    function openSettings() {
-      const currentToken = localStorage.getItem('studio_gh_token') || '';
-      const promptVal = prompt("Enter custom GitHub Personal Access Token (or leave blank to use default):", currentToken);
-      if (promptVal !== null) {
-        if (promptVal.trim()) {
-          localStorage.setItem('studio_gh_token', promptVal.trim());
-          showToast("GitHub Token saved.");
-        } else {
-          localStorage.removeItem('studio_gh_token');
-          showToast("Default token restored.");
-        }
-      }
     }
 
     function showToast(msg) {
