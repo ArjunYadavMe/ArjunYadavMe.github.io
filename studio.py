@@ -21,14 +21,11 @@ PROD_BASE_URL = "https://arjunyadav.com/config"
 
 APPS = [
     {"slug": "tryon-ai", "name": "TryOn AI: Virtual Fitting Studio", "id": "com.tryonai.outfit"},
-    {"slug": "gstwali", "name": "GSTWali: GSTR-1 JSON Generator", "id": "com.arjunyadav.gstr1meesho"},
     {"slug": "zeropath", "name": "ZeroPath: Loan & EMI Tracker", "id": "com.arjunyadav.zeropath"},
     {"slug": "video-splitter", "name": "Auto Video Splitter for Status", "id": "com.splitvideoforwhatsapp"},
     {"slug": "swiperight", "name": "SwipeRight: Card Compare India", "id": "com.creditcard.swiperight"},
     {"slug": "water-diary", "name": "Water Diary - Drink Reminder", "id": "com.waterdiary.drinkreminder"},
     {"slug": "water-reminder-pro", "name": "Water Drinking Reminder - Pro", "id": "com.pro.drinkreminder"},
-    {"slug": "finance-calculator", "name": "Finance Calculator: EMI & SIP", "id": "com.finance.financecalculator"},
-    {"slug": "clipping", "name": "Clipping: AI Video & Photo Cutout", "id": "com.video.clipping"},
 ]
 
 def get_config_path(slug):
