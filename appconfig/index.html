@@ -600,8 +600,8 @@
             <div class="field-group">
               <div class="toggle-row">
                 <div>
-                  <div class="toggle-title">Ads Enabled (Master Kill-Switch)</div>
-                  <div class="toggle-desc">Instantly stop all ad requests worldwide</div>
+                  <div class="toggle-title">Ads Enabled</div>
+                  <div class="toggle-desc">Turn ON to serve ads; turn OFF to pause all ads worldwide</div>
                 </div>
                 <label class="switch">
                   <input type="checkbox" id="ads_enabled_${app.slug}" ${data.ads && data.ads.enabled ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'ads.enabled', this.checked)">
