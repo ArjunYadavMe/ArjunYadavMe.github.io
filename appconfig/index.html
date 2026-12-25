@@ -158,29 +158,44 @@
     /* App Cards Grid */
     .apps-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+    }
+    .apps-grid.single-view {
+      grid-template-columns: minmax(0, 760px);
+      justify-content: center;
     }
     .app-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 24px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 16px;
       transition: all 0.2s ease;
     }
+    .app-card.dirty {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
     .app-card:hover {
-      border-color: rgba(99, 102, 241, 0.3);
+      border-color: rgba(99, 102, 241, 0.35);
       box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
     }
     .card-head {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 12px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 16px;
+      padding-bottom: 14px;
+    }
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .card-title {
       font-size: 18px;
@@ -192,6 +207,101 @@
       font-family: 'JetBrains Mono', monospace;
       color: var(--text-muted);
       margin-top: 3px;
+    }
+    .ad-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .ad-badge.paused {
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+    .ad-badge.test {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .ad-badge.live {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .dirty-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .helper-banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.24);
+      color: #c7d2fe;
+    }
+    .helper-banner.warn {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+    }
+    .config-section {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    .config-section summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-title);
+      user-select: none;
+    }
+    .config-section summary::-webkit-details-marker { display: none; }
+    .config-section summary::after {
+      content: "▾";
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+    .config-section:not([open]) summary::after {
+      transform: rotate(-90deg);
+    }
+    .config-section .section-body {
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 540px) {
+      .two-col { grid-template-columns: 1fr; }
+      .apps-grid { grid-template-columns: 1fr; }
     }
 
     /* Form Controls */
@@ -492,6 +602,41 @@
     ];
 
     let liveConfigs = {};
+    let currentFilter = 'all';
+    const dirtySlugs = new Set();
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getAdStatusInfo(ads) {
+      if (!ads || !ads.enabled) {
+        return {
+          cls: 'paused',
+          label: '⏸️ Ads Paused',
+          note: 'Ads are currently OFF. Turn ON "Ads Enabled" above and click "Save & Publish Live" to start showing ads.',
+          warn: true
+        };
+      }
+      if (ads.test_mode) {
+        return {
+          cls: 'test',
+          label: '🧪 Test Ads On',
+          note: 'Test Mode is ON — Google demo AdMob units run automatically even if the unit ID boxes below are empty.',
+          warn: false
+        };
+      }
+      return {
+        cls: 'live',
+        label: '🟢 Live Ads On',
+        note: 'Production Mode is ON — serving your real ad unit IDs below.',
+        warn: false
+      };
+    }
 
     async function handleLogin(e) {
       if (e) e.preventDefault();
@@ -564,12 +709,14 @@
           console.error(`Failed to load ${app.slug}:`, err);
         }
       }));
-      renderCards();
+      renderCards(currentFilter);
     }
 
-    function renderCards(filter = 'all') {
+    function renderCards(filter = currentFilter) {
+      currentFilter = filter;
       const grid = document.getElementById('appsGrid');
       grid.innerHTML = '';
+      grid.classList.toggle('single-view', filter !== 'all');
 
       for (const app of APP_REGISTRY) {
         if (filter !== 'all' && app.slug !== filter) continue;
@@ -577,170 +724,192 @@
         const data = liveConfigs[app.slug] || {
           app_id: app.id,
           app_name: app.name,
-          ads: { enabled: true, test_mode: false, app_id: '', rewarded_ad_id: '', interstitial_ad_id: '', banner_ad_id: '' },
+          ads: { enabled: false, test_mode: true, primary_network: 'auto', admob_app_id: '', app_open_ad_id: '', banner_ad_id: '', interstitial_ad_id: '', rewarded_ad_id: '', unity_game_id: '', unity_banner_placement_id: 'Banner_Android', unity_interstitial_placement_id: 'Interstitial_Android', unity_rewarded_placement_id: 'Rewarded_Android' },
           version_control: { latest_version_code: 1, min_version_code: 1, force_update: false, play_store_url: '' },
           notice: { show_dialog: false, title: '', message: '' }
         };
+        const ads = data.ads || {};
+        const vc = data.version_control || {};
+        const notice = data.notice || {};
+        const status = getAdStatusInfo(ads);
+        const isDirty = dirtySlugs.has(app.slug);
+        const isUnityExpanded = Boolean(ads.unity_game_id) || ads.primary_network === 'unity';
+        const isExtraExpanded = Boolean(vc.force_update) || Boolean(notice.show_dialog);
 
         const card = document.createElement('div');
-        card.className = 'app-card';
+        card.className = `app-card${isDirty ? ' dirty' : ''}`;
         card.id = `card-${app.slug}`;
         card.innerHTML = `
           <div class="card-head">
             <div>
-              <div class="card-title">${app.name}</div>
-              <div class="card-sub">${app.id} • slug: ${app.slug}</div>
+              <div class="card-title-row">
+                <span class="card-title">${escapeHtml(app.name)}</span>
+                <span id="status_badge_${app.slug}" class="ad-badge ${status.cls}">${status.label}</span>
+                <span id="dirty_badge_${app.slug}" class="dirty-badge" style="display: ${isDirty ? 'inline-flex' : 'none'};">Unsaved</span>
+              </div>
+              <div class="card-sub">${escapeHtml(app.id)} • ${escapeHtml(app.slug)}</div>
             </div>
-            <a href="${STUDIO_CONFIG_API}/config/${app.slug}.json" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 4px 10px;">Live JSON ↗</a>
+            <a href="${STUDIO_CONFIG_API}/config/${app.slug}.json" target="_blank" class="btn btn-secondary" style="font-size: 11px; padding: 5px 10px;">Live JSON ↗</a>
           </div>
 
-          <!-- Ad Controls -->
-          <div>
-            <div class="section-label">💰 Monetization & Ad Unit IDs</div>
-            <div class="field-group">
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Ads Enabled</div>
-                  <div class="toggle-desc">Turn ON to serve ads; turn OFF to pause all ads worldwide</div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="ads_enabled_${app.slug}" ${data.ads && data.ads.enabled ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'ads.enabled', this.checked)">
-                  <span class="slider"></span>
-                </label>
+          <!-- Step 1: Main Controls -->
+          <div class="field-group">
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Ads Enabled</div>
+                <div class="toggle-desc">Turn ON to serve ads in the app • OFF to pause all ads</div>
               </div>
+              <label class="switch">
+                <input type="checkbox" id="ads_enabled_${app.slug}" ${ads.enabled ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'ads.enabled', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
 
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Test Ads Mode</div>
-                  <div class="toggle-desc">Serve Google demo ads for testing without policy strikes</div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="test_mode_${app.slug}" ${data.ads && data.ads.test_mode ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'ads.test_mode', this.checked)">
-                  <span class="slider"></span>
-                </label>
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Test Ads Mode</div>
+                <div class="toggle-desc">Safe Google sample ads during testing (no policy strike)</div>
               </div>
+              <label class="switch">
+                <input type="checkbox" id="test_mode_${app.slug}" ${ads.test_mode ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'ads.test_mode', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
 
-              <div class="input-row">
-                <label class="input-label">Primary Network (auto / admob / unity)</label>
-                <select class="input-text" onchange="updateLocal('${app.slug}', 'ads.primary_network', this.value)">
-                  <option value="auto" ${(!data.ads || !data.ads.primary_network || data.ads.primary_network === 'auto') ? 'selected' : ''}>auto (AdMob + Unity fallback)</option>
-                  <option value="admob" ${(data.ads && data.ads.primary_network === 'admob') ? 'selected' : ''}>admob (Google AdMob first)</option>
-                  <option value="unity" ${(data.ads && data.ads.primary_network === 'unity') ? 'selected' : ''}>unity (Unity Ads first)</option>
-                </select>
-              </div>
+            <div id="status_note_${app.slug}" class="helper-banner${status.warn ? ' warn' : ''}">${status.note}</div>
 
-              <div class="input-row">
-                <label class="input-label">AdMob App ID (Reference)</label>
-                <input type="text" class="input-text" value="${(data.ads && (data.ads.admob_app_id || data.ads.app_id)) || ''}" placeholder="ca-app-pub-...~..." onchange="updateLocal('${app.slug}', 'ads.admob_app_id', this.value.trim())">
-              </div>
+            <div class="input-row">
+              <label class="input-label">Primary Ad Network</label>
+              <select class="input-text" onchange="updateLocal('${app.slug}', 'ads.primary_network', this.value)">
+                <option value="auto" ${(!ads.primary_network || ads.primary_network === 'auto') ? 'selected' : ''}>Auto (AdMob first + Unity fallback)</option>
+                <option value="admob" ${(ads.primary_network === 'admob') ? 'selected' : ''}>Google AdMob first</option>
+                <option value="unity" ${(ads.primary_network === 'unity') ? 'selected' : ''}>Unity Ads first</option>
+              </select>
+            </div>
+          </div>
 
-              <div class="input-row">
-                <label class="input-label">App Open Ad Unit ID</label>
-                <input type="text" class="input-text" value="${(data.ads && data.ads.app_open_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.app_open_ad_id', this.value.trim())">
-              </div>
-
-              <div class="input-row">
-                <label class="input-label">Rewarded Ad Unit ID</label>
-                <input type="text" class="input-text" value="${(data.ads && data.ads.rewarded_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.rewarded_ad_id', this.value.trim())">
-              </div>
-
-              <div class="input-row">
-                <label class="input-label">Interstitial Ad Unit ID</label>
-                <input type="text" class="input-text" value="${(data.ads && data.ads.interstitial_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.interstitial_ad_id', this.value.trim())">
-              </div>
-
-              <div class="input-row">
-                <label class="input-label">Banner Ad Unit ID</label>
-                <input type="text" class="input-text" value="${(data.ads && data.ads.banner_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.banner_ad_id', this.value.trim())">
-              </div>
-
-              <div class="input-row">
-                <label class="input-label">Unity Ads Game ID</label>
-                <input type="text" class="input-text" value="${(data.ads && data.ads.unity_game_id) || ''}" placeholder="e.g. 5987654" onchange="updateLocal('${app.slug}', 'ads.unity_game_id', this.value.trim())">
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <!-- Step 2: AdMob Unit IDs -->
+          <details class="config-section" open>
+            <summary>AdMob Ad Unit IDs</summary>
+            <div class="section-body">
+              <div class="two-col">
                 <div class="input-row">
-                  <label class="input-label">Unity Rewarded ID</label>
-                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_rewarded_placement_id) ?? 'Rewarded_Android'}" placeholder="Rewarded_Android" onchange="updateLocal('${app.slug}', 'ads.unity_rewarded_placement_id', this.value.trim())">
+                  <label class="input-label">App Open Ad Unit ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.app_open_ad_id || '')}" placeholder="Leave blank for test ad" onchange="updateLocal('${app.slug}', 'ads.app_open_ad_id', this.value.trim())">
                 </div>
                 <div class="input-row">
-                  <label class="input-label">Unity Interstitial ID</label>
-                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_interstitial_placement_id) ?? 'Interstitial_Android'}" placeholder="Interstitial_Android" onchange="updateLocal('${app.slug}', 'ads.unity_interstitial_placement_id', this.value.trim())">
+                  <label class="input-label">Banner Ad Unit ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.banner_ad_id || '')}" placeholder="Leave blank for test ad" onchange="updateLocal('${app.slug}', 'ads.banner_ad_id', this.value.trim())">
                 </div>
               </div>
+              <div class="two-col">
+                <div class="input-row">
+                  <label class="input-label">Interstitial Ad Unit ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.interstitial_ad_id || '')}" placeholder="Leave blank for test ad" onchange="updateLocal('${app.slug}', 'ads.interstitial_ad_id', this.value.trim())">
+                </div>
+                <div class="input-row">
+                  <label class="input-label">Rewarded Ad Unit ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.rewarded_ad_id || '')}" placeholder="Leave blank for test ad" onchange="updateLocal('${app.slug}', 'ads.rewarded_ad_id', this.value.trim())">
+                </div>
+              </div>
+              <div class="input-row">
+                <label class="input-label">AdMob App ID (Manifest reference only)</label>
+                <input type="text" class="input-text" value="${escapeHtml(ads.admob_app_id || ads.app_id || '')}" placeholder="ca-app-pub-...~..." onchange="updateLocal('${app.slug}', 'ads.admob_app_id', this.value.trim())">
+              </div>
+            </div>
+          </details>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <!-- Step 3: Unity Ads -->
+          <details class="config-section" ${isUnityExpanded ? 'open' : ''}>
+            <summary>Unity Ads Setup (Optional)</summary>
+            <div class="section-body">
+              <div class="two-col">
+                <div class="input-row">
+                  <label class="input-label">Unity Game ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.unity_game_id || '')}" placeholder="e.g. 5987654" onchange="updateLocal('${app.slug}', 'ads.unity_game_id', this.value.trim())">
+                </div>
                 <div class="input-row">
                   <label class="input-label">Unity Banner ID</label>
-                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_banner_placement_id) ?? 'Banner_Android'}" placeholder="Banner_Android" onchange="updateLocal('${app.slug}', 'ads.unity_banner_placement_id', this.value.trim())">
+                  <input type="text" class="input-text" value="${escapeHtml(ads.unity_banner_placement_id ?? 'Banner_Android')}" placeholder="Banner_Android" onchange="updateLocal('${app.slug}', 'ads.unity_banner_placement_id', this.value.trim())">
+                </div>
+              </div>
+              <div class="two-col">
+                <div class="input-row">
+                  <label class="input-label">Unity Interstitial ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.unity_interstitial_placement_id ?? 'Interstitial_Android')}" placeholder="Interstitial_Android" onchange="updateLocal('${app.slug}', 'ads.unity_interstitial_placement_id', this.value.trim())">
                 </div>
                 <div class="input-row">
-                  <label class="input-label">Interstitial Cooldown (sec)</label>
-                  <input type="number" class="input-text" value="${(data.ads && data.ads.interstitial_cooldown_sec) || 45}" onchange="updateLocal('${app.slug}', 'ads.interstitial_cooldown_sec', parseInt(this.value) || 45)">
+                  <label class="input-label">Unity Rewarded ID</label>
+                  <input type="text" class="input-text" value="${escapeHtml(ads.unity_rewarded_placement_id ?? 'Rewarded_Android')}" placeholder="Rewarded_Android" onchange="updateLocal('${app.slug}', 'ads.unity_rewarded_placement_id', this.value.trim())">
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
-          <!-- Version Control -->
-          <div>
-            <div class="section-label">📦 Version Control & Force Update</div>
-            <div class="field-group">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <!-- Step 4: Timing, Version Control & Broadcast Notice -->
+          <details class="config-section" ${isExtraExpanded ? 'open' : ''}>
+            <summary>Cooldowns, App Update & Notice</summary>
+            <div class="section-body">
+              <div class="two-col">
+                <div class="input-row">
+                  <label class="input-label">Interstitial Cooldown (sec)</label>
+                  <input type="number" class="input-text" value="${ads.interstitial_cooldown_sec || 45}" onchange="updateLocal('${app.slug}', 'ads.interstitial_cooldown_sec', parseInt(this.value) || 45)">
+                </div>
+                <div class="input-row">
+                  <label class="input-label">Rewarded Bonus Drapes</label>
+                  <input type="number" class="input-text" value="${ads.rewarded_bonus_drapes || 2}" onchange="updateLocal('${app.slug}', 'ads.rewarded_bonus_drapes', parseInt(this.value) || 2)">
+                </div>
+              </div>
+
+              <div class="two-col">
                 <div class="input-row">
                   <label class="input-label">Latest Version Code</label>
-                  <input type="number" class="input-text" value="${(data.version_control && data.version_control.latest_version_code) || 1}" onchange="updateLocal('${app.slug}', 'version_control.latest_version_code', parseInt(this.value))">
+                  <input type="number" class="input-text" value="${vc.latest_version_code || 1}" onchange="updateLocal('${app.slug}', 'version_control.latest_version_code', parseInt(this.value) || 1)">
                 </div>
                 <div class="input-row">
                   <label class="input-label">Min Required Version</label>
-                  <input type="number" class="input-text" value="${(data.version_control && data.version_control.min_version_code) || 1}" onchange="updateLocal('${app.slug}', 'version_control.min_version_code', parseInt(this.value))">
+                  <input type="number" class="input-text" value="${vc.min_version_code || 1}" onchange="updateLocal('${app.slug}', 'version_control.min_version_code', parseInt(this.value) || 1)">
                 </div>
               </div>
 
               <div class="toggle-row">
                 <div>
                   <div class="toggle-title">Force Update Dialog</div>
-                  <div class="toggle-desc">Block users on older versions from using app</div>
+                  <div class="toggle-desc">Block older app versions until updated on Play Store</div>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="force_${app.slug}" ${data.version_control && data.version_control.force_update ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'version_control.force_update', this.checked)">
+                  <input type="checkbox" id="force_${app.slug}" ${vc.force_update ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'version_control.force_update', this.checked)">
                   <span class="slider rose"></span>
                 </label>
               </div>
-            </div>
-          </div>
 
-          <!-- In-App Notice -->
-          <div>
-            <div class="section-label">📢 In-App Broadcast Notice</div>
-            <div class="field-group">
               <div class="toggle-row">
                 <div>
                   <div class="toggle-title">Show In-App Notice</div>
-                  <div class="toggle-desc">Display an alert modal on next app open</div>
+                  <div class="toggle-desc">Display a popup notice once on next app open</div>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="notice_${app.slug}" ${data.notice && data.notice.show_dialog ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'notice.show_dialog', this.checked)">
+                  <input type="checkbox" id="notice_${app.slug}" ${notice.show_dialog ? 'checked' : ''} onchange="updateLocal('${app.slug}', 'notice.show_dialog', this.checked)">
                   <span class="slider"></span>
                 </label>
               </div>
 
-              <div class="input-row">
-                <label class="input-label">Notice Title</label>
-                <input type="text" class="input-text" value="${(data.notice && data.notice.title) || ''}" placeholder="e.g. Scheduled Maintenance" onchange="updateLocal('${app.slug}', 'notice.title', this.value.trim())">
-              </div>
-
-              <div class="input-row">
-                <label class="input-label">Notice Message</label>
-                <input type="text" class="input-text" value="${(data.notice && data.notice.message) || ''}" placeholder="e.g. A new update with backup is coming tomorrow" onchange="updateLocal('${app.slug}', 'notice.message', this.value.trim())">
+              <div class="two-col">
+                <div class="input-row">
+                  <label class="input-label">Notice Title</label>
+                  <input type="text" class="input-text" value="${escapeHtml(notice.title || '')}" placeholder="e.g. Scheduled Maintenance" onchange="updateLocal('${app.slug}', 'notice.title', this.value.trim())">
+                </div>
+                <div class="input-row">
+                  <label class="input-label">Notice Message</label>
+                  <input type="text" class="input-text" value="${escapeHtml(notice.message || '')}" placeholder="Short announcement text" onchange="updateLocal('${app.slug}', 'notice.message', this.value.trim())">
+                </div>
               </div>
             </div>
-          </div>
+          </details>
 
           <!-- Card Actions -->
           <div class="card-actions">
-            <button class="btn btn-save" onclick="publishConfig('${app.slug}')">🚀 Publish Live</button>
+            <button id="save_btn_${app.slug}" class="btn btn-save" onclick="publishConfig('${app.slug}')">${isDirty ? '💾 Save & Publish Changes Live' : '🚀 Publish Live'}</button>
             <button class="btn btn-secondary" onclick="copyJson('${app.slug}')">📋 Copy JSON</button>
           </div>
         `;
@@ -755,7 +924,26 @@
         if (!liveConfigs[slug][parts[0]]) liveConfigs[slug][parts[0]] = {};
         liveConfigs[slug][parts[0]][parts[1]] = val;
       }
-      showToast(`Saved changes for ${slug} locally.`);
+      dirtySlugs.add(slug);
+
+      const card = document.getElementById(`card-${slug}`);
+      if (card) card.classList.add('dirty');
+      const dirtyBadge = document.getElementById(`dirty_badge_${slug}`);
+      if (dirtyBadge) dirtyBadge.style.display = 'inline-flex';
+      const saveBtn = document.getElementById(`save_btn_${slug}`);
+      if (saveBtn) saveBtn.textContent = '💾 Save & Publish Changes Live';
+
+      const status = getAdStatusInfo(liveConfigs[slug].ads);
+      const badge = document.getElementById(`status_badge_${slug}`);
+      if (badge) {
+        badge.className = `ad-badge ${status.cls}`;
+        badge.textContent = status.label;
+      }
+      const note = document.getElementById(`status_note_${slug}`);
+      if (note) {
+        note.className = `helper-banner${status.warn ? ' warn' : ''}`;
+        note.textContent = status.note;
+      }
     }
 
     async function publishConfig(slug) {
@@ -765,7 +953,11 @@
         return;
       }
 
-      showToast(`Publishing ${slug} live in real time...`);
+      const saveBtn = document.getElementById(`save_btn_${slug}`);
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Publishing...';
+      }
 
       const updatedData = liveConfigs[slug] || {};
       updatedData.last_updated = new Date().toISOString().split('T')[0];
@@ -783,7 +975,9 @@
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok) {
           liveConfigs[slug] = payload.config || updatedData;
-          showToast(`⚡ ${slug} saved LIVE in real time! (No GitHub token needed)`);
+          dirtySlugs.delete(slug);
+          renderCards(currentFilter);
+          showToast(`✅ ${slug} is now LIVE!`);
         } else if (res.status === 401) {
           alert('Session expired or password invalid. Please unlock again.');
           logout();
@@ -792,6 +986,9 @@
         }
       } catch (err) {
         alert(`Network error publishing ${slug}: ${err.message}`);
+      } finally {
+        const btn = document.getElementById(`save_btn_${slug}`);
+        if (btn) btn.disabled = false;
       }
     }
 
