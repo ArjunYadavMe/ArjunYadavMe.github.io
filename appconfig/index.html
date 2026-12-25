@@ -622,6 +622,27 @@
           warn: true
         };
       }
+      if (ads.primary_network === 'unity_only') {
+        const hasGameId = Boolean((ads.unity_game_id || '').trim());
+        return {
+          cls: ads.test_mode ? 'test' : 'live',
+          label: ads.test_mode ? '🧪 Unity Test Only' : '🟢 Unity Only',
+          note: hasGameId
+            ? 'Unity Ads ONLY is active — AdMob is turned off completely. Only filled Unity placements will show.'
+            : 'Unity Ads ONLY is selected, but Unity Game ID is empty. Open "Unity Ads Setup" below and enter your Unity Game ID.',
+          warn: !hasGameId
+        };
+      }
+      if (ads.primary_network === 'admob_only') {
+        return {
+          cls: ads.test_mode ? 'test' : 'live',
+          label: ads.test_mode ? '🧪 AdMob Test Only' : '🟢 AdMob Only',
+          note: ads.test_mode
+            ? 'AdMob ONLY (Test Mode) — Unity Ads is off. Google demo AdMob units run cleanly for all formats.'
+            : 'AdMob ONLY is active — Unity Ads is off. Only the AdMob slots you fill below will show (leave any slot blank to disable it).',
+          warn: false
+        };
+      }
       if (ads.test_mode) {
         return {
           cls: 'test',
@@ -633,7 +654,7 @@
       return {
         cls: 'live',
         label: '🟢 Live Ads On',
-        note: 'Production Mode is ON — serving your real ad unit IDs below.',
+        note: 'Production Mode is ON — only filled AdMob/Unity ad slots will show (leave any slot blank to keep that format off).',
         warn: false
       };
     }
@@ -733,7 +754,8 @@
         const notice = data.notice || {};
         const status = getAdStatusInfo(ads);
         const isDirty = dirtySlugs.has(app.slug);
-        const isUnityExpanded = Boolean(ads.unity_game_id) || ads.primary_network === 'unity';
+        const isUnityExpanded = Boolean(ads.unity_game_id) || ads.primary_network === 'unity' || ads.primary_network === 'unity_only';
+        const isAdMobExpanded = ads.primary_network !== 'unity_only';
         const isExtraExpanded = Boolean(vc.force_update) || Boolean(notice.show_dialog);
 
         const card = document.createElement('div');
@@ -779,19 +801,22 @@
             <div id="status_note_${app.slug}" class="helper-banner${status.warn ? ' warn' : ''}">${status.note}</div>
 
             <div class="input-row">
-              <label class="input-label">Primary Ad Network</label>
+              <label class="input-label">Ad Network / Delivery Mode</label>
               <select class="input-text" onchange="updateLocal('${app.slug}', 'ads.primary_network', this.value)">
-                <option value="auto" ${(!ads.primary_network || ads.primary_network === 'auto') ? 'selected' : ''}>Auto (AdMob first + Unity fallback)</option>
-                <option value="admob" ${(ads.primary_network === 'admob') ? 'selected' : ''}>Google AdMob first</option>
-                <option value="unity" ${(ads.primary_network === 'unity') ? 'selected' : ''}>Unity Ads first</option>
+                <option value="auto" ${(!ads.primary_network || ads.primary_network === 'auto') ? 'selected' : ''}>Auto — AdMob first + Unity fallback (Max Earnings)</option>
+                <option value="admob_only" ${(ads.primary_network === 'admob_only') ? 'selected' : ''}>AdMob Only (Disable Unity Ads)</option>
+                <option value="unity_only" ${(ads.primary_network === 'unity_only') ? 'selected' : ''}>Unity Ads Only (Disable AdMob)</option>
+                <option value="admob" ${(ads.primary_network === 'admob') ? 'selected' : ''}>AdMob first + Unity fallback</option>
+                <option value="unity" ${(ads.primary_network === 'unity') ? 'selected' : ''}>Unity Ads first + AdMob fallback</option>
               </select>
             </div>
           </div>
 
           <!-- Step 2: AdMob Unit IDs -->
-          <details class="config-section" open>
-            <summary>AdMob Ad Unit IDs</summary>
+          <details id="admob_sec_${app.slug}" class="config-section" ${isAdMobExpanded ? 'open' : ''}>
+            <summary>AdMob Ad Unit IDs (Individual Format Control)</summary>
             <div class="section-body">
+              <div style="font-size: 11px; color: var(--text-muted);">With Test Ads Mode OFF, only formats with an Ad Unit ID filled below will load and display.</div>
               <div class="two-col">
                 <div class="input-row">
                   <label class="input-label">App Open Ad Unit ID</label>
@@ -820,7 +845,7 @@
           </details>
 
           <!-- Step 3: Unity Ads -->
-          <details class="config-section" ${isUnityExpanded ? 'open' : ''}>
+          <details id="unity_sec_${app.slug}" class="config-section" ${isUnityExpanded ? 'open' : ''}>
             <summary>Unity Ads Setup (Optional)</summary>
             <div class="section-body">
               <div class="two-col">
@@ -943,6 +968,12 @@
       if (note) {
         note.className = `helper-banner${status.warn ? ' warn' : ''}`;
         note.textContent = status.note;
+      }
+      if (path === 'ads.primary_network') {
+        const unitySec = document.getElementById(`unity_sec_${slug}`);
+        const admobSec = document.getElementById(`admob_sec_${slug}`);
+        if (unitySec && (val === 'unity' || val === 'unity_only')) unitySec.open = true;
+        if (admobSec) admobSec.open = val !== 'unity_only';
       }
     }
 
