@@ -1,0 +1,37 @@
+{
+  "app_id": "com.tryonai.outfit",
+  "app_slug": "tryon-ai",
+  "app_name": "TryOn AI: Virtual Fitting Studio",
+  "version": 1,
+  "last_updated": "2026-12-25",
+  "ads": {
+    "enabled": false,
+    "test_mode": false,
+    "primary_network": "auto",
+    "admob_app_id": "",
+    "app_open_ad_id": "",
+    "banner_ad_id": "",
+    "interstitial_ad_id": "",
+    "rewarded_ad_id": "",
+    "unity_game_id": "",
+    "unity_banner_placement_id": "Banner_Android",
+    "unity_interstitial_placement_id": "Interstitial_Android",
+    "unity_rewarded_placement_id": "Rewarded_Android",
+    "app_open_cooldown_sec": 120,
+    "interstitial_cooldown_sec": 45,
+    "rewarded_bonus_drapes": 2
+  },
+  "version_control": {
+    "min_version_code": 1,
+    "latest_version_code": 1,
+    "force_update": false,
+    "update_title": "Update Available",
+    "update_message": "A newer version of TryOn AI is ready with improved draping and faster rendering.",
+    "play_store_url": "https://play.google.com/store/apps/details?id=com.tryonai.outfit"
+  },
+  "notice": {
+    "show_dialog": false,
+    "title": "",
+    "message": ""
+  }
+}

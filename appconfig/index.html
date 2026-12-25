@@ -443,13 +443,16 @@
 
     <!-- Filter Tabs -->
     <div class="tabs-bar" id="tabsBar">
-      <button class="tab-btn active" onclick="filterApp('all', this)">All Apps (6)</button>
+      <button class="tab-btn active" onclick="filterApp('all', this)">All Apps (9)</button>
+      <button class="tab-btn" onclick="filterApp('tryon-ai', this)">TryOn AI</button>
       <button class="tab-btn" onclick="filterApp('gstwali', this)">GSTWali</button>
       <button class="tab-btn" onclick="filterApp('zeropath', this)">ZeroPath</button>
       <button class="tab-btn" onclick="filterApp('video-splitter', this)">Video Splitter</button>
       <button class="tab-btn" onclick="filterApp('swiperight', this)">SwipeRight</button>
       <button class="tab-btn" onclick="filterApp('water-diary', this)">Water Diary</button>
       <button class="tab-btn" onclick="filterApp('water-reminder-pro', this)">Water Pro</button>
+      <button class="tab-btn" onclick="filterApp('finance-calculator', this)">Finance</button>
+      <button class="tab-btn" onclick="filterApp('clipping', this)">Clipping</button>
     </div>
 
     <!-- Cards Grid -->
@@ -485,6 +488,7 @@
     const MASTER_HASH = "4f8161da227cc7509746d036d03c8cab7edebe7cc01403f67b71c51f87d9d902";
 
     const APP_REGISTRY = [
+      { slug: "tryon-ai", name: "TryOn AI: Virtual Fitting Studio", id: "com.tryonai.outfit" },
       { slug: "gstwali", name: "GSTWali: GSTR-1 JSON Generator", id: "com.arjunyadav.gstr1meesho" },
       { slug: "zeropath", name: "ZeroPath: Loan & EMI Tracker", id: "com.arjunyadav.zeropath" },
       { slug: "video-splitter", name: "Auto Video Splitter for Status", id: "com.splitvideoforwhatsapp" },
@@ -608,6 +612,25 @@
               </div>
 
               <div class="input-row">
+                <label class="input-label">Primary Network (auto / admob / unity)</label>
+                <select class="input-text" onchange="updateLocal('${app.slug}', 'ads.primary_network', this.value)">
+                  <option value="auto" ${(!data.ads || !data.ads.primary_network || data.ads.primary_network === 'auto') ? 'selected' : ''}>auto (AdMob + Unity fallback)</option>
+                  <option value="admob" ${(data.ads && data.ads.primary_network === 'admob') ? 'selected' : ''}>admob (Google AdMob first)</option>
+                  <option value="unity" ${(data.ads && data.ads.primary_network === 'unity') ? 'selected' : ''}>unity (Unity Ads first)</option>
+                </select>
+              </div>
+
+              <div class="input-row">
+                <label class="input-label">AdMob App ID (Reference)</label>
+                <input type="text" class="input-text" value="${(data.ads && (data.ads.admob_app_id || data.ads.app_id)) || ''}" placeholder="ca-app-pub-...~..." onchange="updateLocal('${app.slug}', 'ads.admob_app_id', this.value.trim())">
+              </div>
+
+              <div class="input-row">
+                <label class="input-label">App Open Ad Unit ID</label>
+                <input type="text" class="input-text" value="${(data.ads && data.ads.app_open_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.app_open_ad_id', this.value.trim())">
+              </div>
+
+              <div class="input-row">
                 <label class="input-label">Rewarded Ad Unit ID</label>
                 <input type="text" class="input-text" value="${(data.ads && data.ads.rewarded_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.rewarded_ad_id', this.value.trim())">
               </div>
@@ -620,6 +643,33 @@
               <div class="input-row">
                 <label class="input-label">Banner Ad Unit ID</label>
                 <input type="text" class="input-text" value="${(data.ads && data.ads.banner_ad_id) || ''}" placeholder="ca-app-pub-.../..." onchange="updateLocal('${app.slug}', 'ads.banner_ad_id', this.value.trim())">
+              </div>
+
+              <div class="input-row">
+                <label class="input-label">Unity Ads Game ID</label>
+                <input type="text" class="input-text" value="${(data.ads && data.ads.unity_game_id) || ''}" placeholder="e.g. 5987654" onchange="updateLocal('${app.slug}', 'ads.unity_game_id', this.value.trim())">
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="input-row">
+                  <label class="input-label">Unity Rewarded ID</label>
+                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_rewarded_placement_id) ?? 'Rewarded_Android'}" placeholder="Rewarded_Android" onchange="updateLocal('${app.slug}', 'ads.unity_rewarded_placement_id', this.value.trim())">
+                </div>
+                <div class="input-row">
+                  <label class="input-label">Unity Interstitial ID</label>
+                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_interstitial_placement_id) ?? 'Interstitial_Android'}" placeholder="Interstitial_Android" onchange="updateLocal('${app.slug}', 'ads.unity_interstitial_placement_id', this.value.trim())">
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="input-row">
+                  <label class="input-label">Unity Banner ID</label>
+                  <input type="text" class="input-text" value="${(data.ads && data.ads.unity_banner_placement_id) ?? 'Banner_Android'}" placeholder="Banner_Android" onchange="updateLocal('${app.slug}', 'ads.unity_banner_placement_id', this.value.trim())">
+                </div>
+                <div class="input-row">
+                  <label class="input-label">Interstitial Cooldown (sec)</label>
+                  <input type="number" class="input-text" value="${(data.ads && data.ads.interstitial_cooldown_sec) || 45}" onchange="updateLocal('${app.slug}', 'ads.interstitial_cooldown_sec', parseInt(this.value) || 45)">
+                </div>
               </div>
             </div>
           </div>
