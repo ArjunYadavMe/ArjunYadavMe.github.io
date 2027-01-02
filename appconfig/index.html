@@ -552,7 +552,8 @@
 
     <!-- Filter Tabs -->
     <div class="tabs-bar" id="tabsBar">
-      <button class="tab-btn active" onclick="filterApp('all', this)">All Apps (6)</button>
+      <button class="tab-btn active" onclick="filterApp('all', this)">All Apps (7)</button>
+      <button class="tab-btn" onclick="filterApp('giant-swing', this)">Giant Swing 3D</button>
       <button class="tab-btn" onclick="filterApp('tryon-ai', this)">TryOn AI</button>
       <button class="tab-btn" onclick="filterApp('zeropath', this)">ZeroPath</button>
       <button class="tab-btn" onclick="filterApp('video-splitter', this)">Video Splitter</button>
@@ -593,6 +594,7 @@
     const STUDIO_CONFIG_API = "https://us-central1-tryon-ai-studio-ay.cloudfunctions.net/api";
 
     const APP_REGISTRY = [
+      { slug: "giant-swing", name: "Giant Swing: Jhula Ride 3D", id: "com.giantswing.jhularide" },
       { slug: "tryon-ai", name: "TryOn AI: Virtual Fitting Studio", id: "com.tryonai.outfit" },
       { slug: "zeropath", name: "ZeroPath: Loan & EMI Tracker", id: "com.arjunyadav.zeropath" },
       { slug: "video-splitter", name: "Auto Video Splitter for Status", id: "com.splitvideoforwhatsapp" },

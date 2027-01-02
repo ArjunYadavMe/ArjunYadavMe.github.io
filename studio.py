@@ -20,6 +20,7 @@ CONFIG_DIR = os.path.join(STUDIO_DIR, "config")
 PROD_BASE_URL = "https://arjunyadav.com/config"
 
 APPS = [
+    {"slug": "giant-swing", "name": "Giant Swing: Jhula Ride 3D", "id": "com.giantswing.jhularide"},
     {"slug": "tryon-ai", "name": "TryOn AI: Virtual Fitting Studio", "id": "com.tryonai.outfit"},
     {"slug": "zeropath", "name": "ZeroPath: Loan & EMI Tracker", "id": "com.arjunyadav.zeropath"},
     {"slug": "video-splitter", "name": "Auto Video Splitter for Status", "id": "com.splitvideoforwhatsapp"},

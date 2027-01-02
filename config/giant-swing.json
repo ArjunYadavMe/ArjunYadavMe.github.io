@@ -1,0 +1,39 @@
+{
+  "app_id": "com.giantswing.jhularide",
+  "app_slug": "giant-swing",
+  "app_name": "Giant Swing: Jhula Ride 3D",
+  "version": 1,
+  "last_updated": "2027-01-01",
+  "ads": {
+    "enabled": true,
+    "test_mode": false,
+    "primary_network": "unity_only",
+    "admob_app_id": "",
+    "app_open_ad_id": "",
+    "banner_ad_id": "",
+    "interstitial_ad_id": "",
+    "rewarded_ad_id": "",
+    "unity_game_id": "6264222",
+    "unity_interstitial_placement_id": "Interstitial_Android",
+    "unity_rewarded_placement_id": "Rewarded_Android",
+    "interstitial_cooldown_sec": 90
+  },
+  "version_control": {
+    "min_supported_version_code": 1,
+    "min_version_code": 1,
+    "latest_version_code": 1,
+    "force_update": false,
+    "update_title": "Update Available",
+    "update_message": "A newer version of Giant Swing: Jhula Ride 3D is ready with smoother flights and new rewards!",
+    "play_store_url": "https://play.google.com/store/apps/details?id=com.giantswing.jhularide"
+  },
+  "notice": {
+    "id": "",
+    "enabled": false,
+    "show_dialog": false,
+    "title": "",
+    "message": "",
+    "cta_text": "OK",
+    "cta_url": ""
+  }
+}
